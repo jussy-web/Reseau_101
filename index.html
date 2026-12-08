@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réseau 101</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un coach clair et encourageant, pour un débutant complet
+   IDEA: un plan de métro — chaque salle est une station, chaque thème une ligne
+   PICTURE: le plan des 4 lignes, stations remplies au fil de la progression
+   COLOUR and TYPE: blanc, lignes rouge/bleu/ambre/vert, noir ; Figtree 800 + Figtree, JetBrains Mono pour le terminal
+   LAYOUT: barre de stats, plan en premier écran, salle en pleine largeur ensuite */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef0f3);--mute:light-dark(#5b6270,#9aa3b2);--card:light-dark(#f3f4f6,#171b22);--rule:light-dark(#e2e4e8,#2a303b);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--ok:light-dark(#00804a,#3ccf8a);--bad:light-dark(#c4160f,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg)}
+input{font:16px Figtree,sans-serif;min-height:44px;padding:0 12px;border:2px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
+code,.mono{font-family:"JetBrains Mono",monospace;font-size:.92em}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;border-bottom:2px solid var(--rule);padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;color:inherit}
+.logo{width:30px;height:30px;border-radius:50%;border:6px solid var(--red);background:var(--bg)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.stat b{font-size:20px}.stat span{display:block;font-size:13px;color:var(--mute);line-height:1}
+.xpbar{width:160px;height:10px;border-radius:9px;background:var(--card);overflow:hidden}.xpbar i{display:block;height:100%;background:var(--green);transition:width .5s}
+</style>
+<header class="band top">
+  <a class="brand" href="#"><span class="logo"></span>Réseau 101</a>
+  <div class="stats">
+    <div class="stat"><span>Rang</span><b id="rank">Débutant</b></div>
+    <div class="stat"><span>XP</span><b id="xp">0</b></div>
+    <div class="stat"><span id="pct">0 % du parcours</span><div class="xpbar"><i id="bar" style="width:0"></i></div></div>
+    <button id="reset" type="button">Recommencer</button>
+  </div>
+</header>
+
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;margin-bottom:28px}
+.intro h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0}
+.intro p{margin:0;max-width:52ch;color:var(--mute)}
+.lines{display:grid;gap:22px}
+.ln{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px;align-items:center}
+.lname{font-weight:800;display:flex;gap:10px;align-items:center}
+.lname i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal}
+.lname small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.track{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.track::before{content:"";position:absolute;left:12%;right:12%;top:22px;height:12px;border-radius:6px;background:var(--c)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;padding:0 6px 6px;text-align:center;min-height:auto;font-weight:600}
+.dot{width:56px;height:56px;border-radius:50%;background:var(--bg);border:8px solid var(--c);display:grid;place-items:center;font-weight:800;transition:transform .2s}
+.st:hover .dot{transform:scale(1.08)}
+.st.done .dot{background:var(--c);color:#fff}
+.st.lock{color:var(--mute)}.st.lock .dot{border-color:var(--rule);color:var(--mute)}
+.st.part .dot{background:conic-gradient(var(--c) var(--p),var(--bg) 0)}
+.st .nm{line-height:1.25;font-size:15px}.st .pg{font-size:13px;color:var(--mute);font-weight:400}
+@media(max-width:700px){.intro{grid-template-columns:1fr}.ln{grid-template-columns:1fr}.track{grid-template-columns:1fr;gap:10px}
+.track::before{left:22px;right:auto;top:20px;bottom:20px;width:12px;height:auto}
+.st{flex-direction:row;text-align:left;gap:14px}}
+</style>
+<main>
+<section id="map" class="band"><div class="wrap">
+  <div class="intro">
+    <h1>Apprends le réseau, station par station</h1>
+    <p>12 salles, 4 lignes. Chaque salle : un cours détaillé, des questions pointues qui se débloquent dans l'ordre, et souvent un lab. Une erreur ? Tu passes par des questions de renfort avant de réessayer. Une station ouvre la suivante.</p>
+  </div>
+  <div class="lines" id="lines"></div>
+</div></section>
+
+<style>
+#room[hidden],#map[hidden]{display:none}
+.rhead{border-left:12px solid var(--c);padding-left:18px;margin-bottom:24px}
+.rhead h1{font-size:clamp(30px,4.5vw,46px)}
+.crumbs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.task{background:var(--card);border-radius:16px;padding:clamp(18px,3vw,30px);margin-bottom:18px;max-width:900px}
+.task h3{font-size:22px;display:flex;gap:10px;align-items:center}
+.task h3 i{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:15px}
+.task p,.task li{max-width:70ch}
+.task table{border-collapse:collapse;margin:10px 0;width:100%;max-width:640px}
+.task td,.task th{border-bottom:1px solid var(--rule);padding:6px 10px 6px 0;text-align:left;vertical-align:top}
+.q{border-top:2px solid var(--rule);padding-top:14px;margin-top:14px}
+.q label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row input{flex:1 1 220px}
+.fb{font-size:15px;margin-top:6px;min-height:1.4em}.fb.ok{color:var(--ok);font-weight:600}.fb.no{color:var(--bad)}
+.q.solved input{border-color:var(--ok)}
+.hint{font-size:15px;color:var(--mute);margin-top:6px}
+.next{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px}
+.lab{border:3px solid var(--c);background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border-color:var(--rule)}.chip.used{opacity:.3;pointer-events:none}.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.stack7{display:flex;flex-direction:column-reverse;gap:6px;margin:10px 0}
+.stack7 div{padding:8px 12px;border-radius:8px;background:var(--c);color:#fff;font-weight:600}
+.bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:560px;margin:12px 0}
+.bits button{padding:0;display:flex;flex-direction:column;justify-content:center;min-height:64px;font-size:22px}
+.bits button small{font-size:13px;color:var(--mute);font-weight:400}
+.bits button.on{background:var(--c);color:#fff;border-color:var(--c)}.bits button.on small{color:#fff}
+.big{font-size:clamp(26px,4vw,40px);font-weight:800}
+.hs{display:grid;grid-template-columns:90px minmax(0,1fr) 90px;gap:10px;align-items:center;margin:14px 0;max-width:640px}
+.node{text-align:center;font-weight:800;padding:14px 4px;border-radius:12px;background:var(--card);border:2px solid var(--rule)}
+.wire{position:relative;height:60px;border-bottom:3px dashed var(--rule)}
+.pkt{position:absolute;bottom:8px;left:0;padding:4px 10px;border-radius:8px;background:var(--c);color:#fff;font-weight:800;white-space:nowrap;transition:left .9s ease}
+.term{background:#0b0e13;color:#d8f5e0;border-radius:12px;padding:14px;font:14px/1.5 "JetBrains Mono",monospace;height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.tin{display:flex;gap:8px;margin-top:8px}.tin input{flex:1;font-family:"JetBrains Mono",monospace}
+.ex,.key{border-radius:10px;padding:12px 16px;margin:14px 0;max-width:70ch}
+.ex{background:var(--bg);border-left:6px solid var(--c)}.key{background:var(--bg);border:2px dashed var(--c)}
+.task.locked{opacity:.75}.task.locked svg,.lockq svg,#nx svg{vertical-align:-3px}
+.lockq{border-top:2px solid var(--rule);padding-top:14px;margin-top:14px}
+.rem{margin-top:14px;padding:16px;border-radius:12px;background:var(--bg);border:3px solid var(--amber)}
+.remt{margin:0}.remq{font-weight:600;font-size:17px;margin:8px 0}
+.chs{display:grid;gap:8px}.ch{text-align:left;border-color:var(--rule);font-weight:600;padding:10px 14px}
+.ch.good{border-color:var(--ok);background:var(--ok);color:var(--bg)}.ch.badc{border-color:var(--bad);color:var(--bad)}.ch.dim{opacity:.5}
+.ch:disabled{cursor:default}
+.donemsg{max-width:900px;padding:14px 18px;border-radius:12px;background:var(--card);border-left:8px solid var(--ok)}
+.score{display:flex;gap:6px;margin:8px 0}.score i{width:16px;height:16px;border-radius:50%;border:3px solid var(--c)}.score i.f{background:var(--c)}
+</style>
+<section id="room" class="band" hidden><div class="wrap" id="roomIn"></div></section>
+</main>
+
+<style>footer{border-top:2px solid var(--rule)}footer p{margin:0;max-width:70ch}</style>
+<footer class="band small"><p>Ta progression est gardée dans ce navigateur. Les sorties du terminal et les adresses des labs sont des données d'exemple, pour s'entraîner.</p></footer>
+
+<script src="js/salles-a.js"></script>
+<script src="js/salles-b.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
